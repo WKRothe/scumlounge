@@ -94,6 +94,23 @@ button,.spot,select,.seg{background:var(--glass);-webkit-backdrop-filter:blur(10
 .picks .seg button{height:44px;min-height:44px}
 .picks select{-webkit-appearance:none;appearance:none;line-height:1.2;padding:0 40px 0 14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 .picks .spot{padding:0 18px}
+@media(max-width:700px){
+  header.band{position:static}
+  h1{font-size:34px}
+  .top{gap:14px}
+  .picks{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .picks .seg{width:100%;display:flex}
+  .picks .seg button{flex:1;min-width:0;padding:0 8px}
+  .picks .spot{width:100%}
+  .neck{padding-block:12px}
+  .neck svg{max-height:52vh}
+  .noteout{font-size:15px}
+  .ctrl{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:8px}
+  .ctrl button{padding:8px}
+  .speed{width:100%}
+  .chord{font-size:64px}
+  .bars button{min-width:46px}
+}
 .pop{animation:pop .22s ease-out}
 @keyframes pop{from{transform:scale(.4);opacity:.2}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
@@ -429,8 +446,21 @@ function drawPiano(name,anim){
 }
 const shapeOf=n=>{const b=bars[state.pos];return (b&&b.sh&&b.sh[n])||(song.sh&&song.sh[n])||null};
 
+const narrow=()=>!!window.matchMedia?.('(max-width:700px)')?.matches;
+function usedFrets(k,name){
+  if(k==='guitar'){const c=shapeOf(name);return c?c.f.filter(f=>f>0):[]}
+  const p=parse(name);if(!p)return [];const b=p.bass,fe=(b-4+12)%12,fa=(b-9+12)%12,f0=fe<=fa?fe:fa;return [f0,f0+2].filter(f=>f>0);
+}
+function viewFor(k,name){
+  if(k==='piano'||!narrow())return '0 0 1000 250';
+  const fr=usedFrets(k,name),mx=fr.length?Math.max(...fr):0,mn=fr.length?Math.min(...fr):0;
+  if(mx<=5){const x1=fx(5)+14;return `0 0 ${x1} 250`}
+  const lo=Math.max(0,mn-1),hi=Math.min(FRETS,Math.max(lo+5,mx)),x0=fx(lo)-10,x1=fx(hi)+14;
+  return `${x0} 0 ${x1-x0} 250`;
+}
 function drawAll(name,anim){
   const k=state.inst;
+  $('board').setAttribute('viewBox',viewFor(k,name));
   $('board').innerHTML=(k==='piano'?drawPiano(name,anim):k==='bass'?drawBass(name,anim):drawGuitar(name,anim))+'<g id="hl" pointer-events="none"></g>';
   if(hov)hover(hov);else hover(null);
 }
@@ -446,7 +476,7 @@ function hover(h){
 
 // ---------- sound ----------
 const hz=m=>440*2**((m-69)/12);
-function actx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){ac=null}return ac}
+function actx(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){ac=null}return ac}
 let CURVE=null;
 function pluck(f,kind){
   const a=actx();if(!a)return;
@@ -593,6 +623,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowRight'){e.preventDefault();go(state.pos+1)}
   else if(e.key==='ArrowLeft'){e.preventDefault();go(state.pos-1)}
 });
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{last='';show()},150)});
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
