@@ -115,8 +115,54 @@ button,.spot,select,.seg{background:var(--glass);-webkit-backdrop-filter:blur(10
 @keyframes pop{from{transform:scale(.4);opacity:.2}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
+<style>
+#gate{display:none}
+.locked body>*:not(#gate){display:none!important}
+.locked body>#gate{display:grid;place-content:center;justify-items:center;gap:20px;min-height:100vh;min-height:100dvh;padding:20px 16px;text-align:center}
+#gate img{display:block;width:min(480px,100%);height:auto;aspect-ratio:4/3;border-radius:12px;background:var(--panel)}
+#gate form{display:flex;gap:10px;width:min(480px,100%)}
+#gate input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+#gate button{background:var(--red);border-color:var(--red);color:#fff}
+#gate p{margin:0;min-height:1.55em}
+</style>
+<script>
+/* Friends-only gate. It keeps casual visitors out; it is not real security, since this repo is public. */
+const GATE='c6c043e4b602ad2b496321dd38882e18d0ca7cc9dfdd74dc7acfa0dfae4ce2e6';
+try{if(localStorage.getItem('scum-gate')!==GATE)document.documentElement.classList.add('locked')}catch(e){document.documentElement.classList.add('locked')}
+</script>
 </head>
 <body>
+<main id="gate">
+  <img id="gateimg" width="480" height="360" alt="Luigi from The Simpsons telling his diners: I only consider you scum compared to Krusty.">
+  <h1>Scum Lounge</h1>
+  <form id="gateform">
+    <input id="gatepw" type="password" aria-label="Password" placeholder="Password" autocomplete="off" autocapitalize="none" required>
+    <button>Enter</button>
+  </form>
+  <p id="gatemsg" role="status"></p>
+</main>
+<script>
+(()=>{
+  const root=document.documentElement,el=id=>document.getElementById(id);
+  if(!root.classList.contains('locked'))return;
+  el('gateimg').src='gate.gif';
+  /* Keep the player's keyboard shortcuts off while locked. */
+  const block=e=>{if(root.classList.contains('locked'))e.stopImmediatePropagation()};
+  addEventListener('keydown',block);
+  el('gateform').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const text=el('gatepw').value.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    if(hex!==GATE){el('gatemsg').textContent='Wrong password, scum. Try again.';el('gatepw').select();return}
+    try{localStorage.setItem('scum-gate',GATE)}catch(e){}
+    removeEventListener('keydown',block);
+    root.classList.remove('locked');
+    el('gate').remove();
+    dispatchEvent(new Event('resize'));
+  });
+})();
+</script>
 <header class="band">
   <div class="wrap top">
     <div>
